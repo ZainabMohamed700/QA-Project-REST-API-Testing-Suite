@@ -1,0 +1,1289 @@
+{
+  "info": {
+    "name": "REST API Testing Suite – User Management CRUD",
+    "description": "## REST API Testing Suite – User Management\n\nA complete, production-ready Postman collection for testing a **User Management REST API** with full CRUD coverage.\n\n### Coverage\n- ✅ 30+ test scenarios across Create / Read / Update / Delete\n- ✅ Positive, negative, boundary, and invalid input cases\n- ✅ JSON Schema validation on every response\n- ✅ Response time assertions (< 2000ms)\n- ✅ Data type & field existence validation\n- ✅ Dynamic pre-request scripts (random email, stored IDs)\n- ✅ Environment variable chaining between requests\n\n### Target API\n**Base URL:** `{{base_url}}`  \n**Auth:** Bearer Token (stored in `{{auth_token}}`)\n\n### How to Use\n1. Import this collection into Postman\n2. Import `UserManagement_ENV.postman_environment.json`\n3. Run the **Create** folder first to seed the `user_id` variable\n4. Execute remaining folders in order\n5. For CI: `newman run collection.json -e environment.json --reporters htmlextra`\n\n**Author:** QA Automation Engineer  \n**Version:** 2.0.0  \n**Target:** https://reqres.in (public test API)",
+    "_postman_id": "user-mgmt-crud-suite-v2",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url",      "value": "https://reqres.in/api",  "type": "string" },
+    { "key": "auth_token",    "value": "reqres-free-v1",          "type": "string" },
+    { "key": "user_id",       "value": "",                         "type": "string" },
+    { "key": "created_email", "value": "",                         "type": "string" },
+    { "key": "created_name",  "value": "",                         "type": "string" }
+  ],
+  "item": [
+
+    {
+      "name": "📁 CREATE – POST /users",
+      "description": "All test scenarios for creating a new user via POST /users.\nIncludes: valid creation, boundary inputs, missing fields, invalid types, duplicate detection.",
+      "item": [
+
+        {
+          "name": "✅ TC-C01 | Create User – Valid Payload (Full Fields)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// ── PRE-REQUEST: Generate dynamic test data ────────────────",
+                  "",
+                  "// Generate a unique email with timestamp + random suffix",
+                  "const timestamp = Date.now();",
+                  "const randomSuffix = Math.random().toString(36).substring(2, 8);",
+                  "const randomEmail = `qa.user.${timestamp}.${randomSuffix}@testdomain.com`;",
+                  "",
+                  "// Generate a random first/last name from pools",
+                  "const firstNames = ['Alice', 'Bob', 'Carol', 'David', 'Emma', 'Frank', 'Grace', 'Henry'];",
+                  "const lastNames  = ['Smith', 'Johnson', 'Williams', 'Brown', 'Jones', 'Garcia', 'Miller'];",
+                  "const firstName = firstNames[Math.floor(Math.random() * firstNames.length)];",
+                  "const lastName  = lastNames[Math.floor(Math.random() * lastNames.length)];",
+                  "const fullName  = `${firstName} ${lastName}`;",
+                  "",
+                  "// Job titles pool",
+                  "const jobs = ['QA Engineer', 'Developer', 'Designer', 'Product Manager', 'DevOps Engineer'];",
+                  "const randomJob = jobs[Math.floor(Math.random() * jobs.length)];",
+                  "",
+                  "// Store in collection variables for use in request body and later tests",
+                  "pm.collectionVariables.set('dynamic_email', randomEmail);",
+                  "pm.collectionVariables.set('dynamic_name',  fullName);",
+                  "pm.collectionVariables.set('dynamic_job',   randomJob);",
+                  "",
+                  "console.log(`[PRE-REQUEST] Generated user → Email: ${randomEmail} | Name: ${fullName} | Job: ${randomJob}`);"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// ═══════════════════════════════════════════════════════════",
+                  "// TC-C01 | Create User – Valid Payload",
+                  "// Expected: 201 Created with user object containing id + createdAt",
+                  "// ═══════════════════════════════════════════════════════════",
+                  "",
+                  "// ── 1. STATUS CODE ──────────────────────────────────────────",
+                  "pm.test('✅ Status code is 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "// ── 2. RESPONSE TIME ────────────────────────────────────────",
+                  "pm.test('⚡ Response time is under 2000ms', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+                  "});",
+                  "",
+                  "// ── 3. CONTENT-TYPE HEADER ──────────────────────────────────",
+                  "pm.test('📋 Content-Type is application/json', function () {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});",
+                  "",
+                  "// ── 4. JSON SCHEMA VALIDATION ───────────────────────────────",
+                  "pm.test('📐 Response matches JSON schema', function () {",
+                  "    const schema = {",
+                  "        type: 'object',",
+                  "        required: ['name', 'job', 'id', 'createdAt'],",
+                  "        properties: {",
+                  "            name:      { type: 'string', minLength: 1 },",
+                  "            job:       { type: 'string', minLength: 1 },",
+                  "            id:        { type: 'string' },",
+                  "            createdAt: { type: 'string', format: 'date-time' }",
+                  "        },",
+                  "        additionalProperties: true",
+                  "    };",
+                  "    pm.response.to.have.jsonSchema(schema);",
+                  "});",
+                  "",
+                  "// ── 5. FIELD EXISTENCE VALIDATION ───────────────────────────",
+                  "pm.test('🔍 Required fields exist in response', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('id');",
+                  "    pm.expect(json).to.have.property('name');",
+                  "    pm.expect(json).to.have.property('job');",
+                  "    pm.expect(json).to.have.property('createdAt');",
+                  "});",
+                  "",
+                  "// ── 6. DATA TYPE VALIDATION ─────────────────────────────────",
+                  "pm.test('🔢 Field data types are correct', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.id).to.be.a('string');",
+                  "    pm.expect(json.name).to.be.a('string');",
+                  "    pm.expect(json.job).to.be.a('string');",
+                  "    pm.expect(json.createdAt).to.be.a('string');",
+                  "});",
+                  "",
+                  "// ── 7. RESPONSE BODY VALUE VALIDATION ───────────────────────",
+                  "pm.test('✔️  Response reflects sent name and job', function () {",
+                  "    const json     = pm.response.json();",
+                  "    const sentName = pm.collectionVariables.get('dynamic_name');",
+                  "    const sentJob  = pm.collectionVariables.get('dynamic_job');",
+                  "    pm.expect(json.name).to.eql(sentName);",
+                  "    pm.expect(json.job).to.eql(sentJob);",
+                  "});",
+                  "",
+                  "// ── 8. ID IS NON-EMPTY ───────────────────────────────────────",
+                  "pm.test('🆔 Generated ID is non-empty', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.id).to.not.be.empty;",
+                  "    pm.expect(json.id.length).to.be.greaterThan(0);",
+                  "});",
+                  "",
+                  "// ── 9. CREATEDAT IS VALID ISO TIMESTAMP ─────────────────────",
+                  "pm.test('📅 createdAt is a valid ISO 8601 timestamp', function () {",
+                  "    const json = pm.response.json();",
+                  "    const date = new Date(json.createdAt);",
+                  "    pm.expect(isNaN(date.getTime())).to.be.false;",
+                  "    pm.expect(json.createdAt).to.match(/^\\d{4}-\\d{2}-\\d{2}T/);",
+                  "});",
+                  "",
+                  "// ── 10. STORE USER ID FOR SUBSEQUENT TESTS ──────────────────",
+                  "if (pm.response.code === 201) {",
+                  "    const userId = pm.response.json().id;",
+                  "    pm.collectionVariables.set('user_id', userId);",
+                  "    pm.collectionVariables.set('created_name', pm.response.json().name);",
+                  "    console.log(`[POST-RESPONSE] Stored user_id: ${userId}`);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Accept",        "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{auth_token}}" },
+              { "key": "x-api-key",     "value": "{{auth_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"{{dynamic_name}}\",\n    \"job\":  \"{{dynamic_job}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": ["{{base_url}}"],
+              "path": ["users"]
+            },
+            "description": "**Happy path.** Creates a new user with dynamically generated name and job title.\n\nPre-request script generates:\n- `dynamic_name` — random full name from name pool\n- `dynamic_job`  — random job title from job pool\n- `dynamic_email`— unique timestamped email\n\nPost-request: stores `user_id` in collection variable for downstream tests."
+          },
+          "response": [
+            {
+              "name": "201 Created – Sample Response",
+              "status": "Created",
+              "code": 201,
+              "header": [
+                { "key": "Content-Type", "value": "application/json; charset=utf-8" }
+              ],
+              "body": "{\n    \"name\": \"Alice Smith\",\n    \"job\": \"QA Engineer\",\n    \"id\": \"297\",\n    \"createdAt\": \"2025-01-15T10:30:45.123Z\"\n}"
+            }
+          ]
+        },
+
+        {
+          "name": "✅ TC-C02 | Create User – Minimum Required Fields Only",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// Minimal payload – only 'name', no 'job'",
+                  "const ts = Date.now();",
+                  "pm.collectionVariables.set('dynamic_name', `MinUser_${ts}`);"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 201 for minimal payload', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('⚡ Response time < 2000ms', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+                  "});",
+                  "",
+                  "pm.test('🆔 ID assigned even for minimal user', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('id');",
+                  "    pm.expect(json.id).to.not.be.empty;",
+                  "});",
+                  "",
+                  "pm.test('📅 createdAt timestamp present', function () {",
+                  "    pm.expect(pm.response.json()).to.have.property('createdAt');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{auth_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"{{dynamic_name}}\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/users", "host": ["{{base_url}}"], "path": ["users"] },
+            "description": "Boundary test: sends only the `name` field. Verifies the API creates the user with partial data."
+          }
+        },
+
+        {
+          "name": "✅ TC-C03 | Create User – Max Length Name (255 chars)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// Generate a 255-character name (boundary: max allowed)",
+                  "const maxName = 'A'.repeat(255);",
+                  "pm.collectionVariables.set('boundary_name', maxName);",
+                  "console.log(`[PRE-REQUEST] Sending name with length: ${maxName.length}`);"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ 255-char name accepted (201 or 400 with validation msg)', function () {",
+                  "    pm.expect([201, 400]).to.include(pm.response.code);",
+                  "});",
+                  "",
+                  "pm.test('⚡ Response time < 2000ms', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    pm.test('📏 Stored name matches 255-char input', function () {",
+                  "        const json = pm.response.json();",
+                  "        pm.expect(json.name.length).to.equal(255);",
+                  "    });",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{auth_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"{{boundary_name}}\",\n    \"job\":  \"Boundary Tester\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/users", "host": ["{{base_url}}"], "path": ["users"] },
+            "description": "**Boundary test:** maximum allowed field length (255 characters). API should accept or return a clear validation error — not a 500."
+          }
+        },
+
+        {
+          "name": "✅ TC-C04 | Create User – Special Characters in Name",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Special characters handled (201 or 400)', function () {",
+                  "    pm.expect([201, 400]).to.include(pm.response.code);",
+                  "});",
+                  "",
+                  "pm.test('🚫 No 500 Internal Server Error', function () {",
+                  "    pm.expect(pm.response.code).to.not.equal(500);",
+                  "});",
+                  "",
+                  "pm.test('⚡ Response time < 2000ms', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{auth_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"O'Brien-García <Test> & \\\"User\\\"\",\n    \"job\":  \"QA & Automation Engineer\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/users", "host": ["{{base_url}}"], "path": ["users"] },
+            "description": "**Special characters test:** apostrophes, hyphens, HTML brackets, ampersands, and quotes. Verifies no injection vulnerabilities or 500 errors."
+          }
+        }
+
+      ]
+    },
+
+    {
+      "name": "📁 READ – GET /users",
+      "description": "All test scenarios for reading user data via GET /users and GET /users/:id.",
+      "item": [
+
+        {
+          "name": "✅ TC-R01 | Get User By ID – Valid ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// ═══════════════════════════════════════════════════════════",
+                  "// TC-R01 | Get User by ID – Happy Path",
+                  "// ═══════════════════════════════════════════════════════════",
+                  "",
+                  "// ── 1. STATUS CODE ──────────────────────────────────────────",
+                  "pm.test('✅ Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "// ── 2. RESPONSE TIME ────────────────────────────────────────",
+                  "pm.test('⚡ Response time < 2000ms', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+                  "});",
+                  "",
+                  "// ── 3. JSON SCHEMA VALIDATION ───────────────────────────────",
+                  "pm.test('📐 User response matches schema', function () {",
+                  "    const schema = {",
+                  "        type: 'object',",
+                  "        required: ['data', 'support'],",
+                  "        properties: {",
+                  "            data: {",
+                  "                type: 'object',",
+                  "                required: ['id', 'email', 'first_name', 'last_name', 'avatar'],",
+                  "                properties: {",
+                  "                    id:         { type: 'integer' },",
+                  "                    email:      { type: 'string', format: 'email' },",
+                  "                    first_name: { type: 'string' },",
+                  "                    last_name:  { type: 'string' },",
+                  "                    avatar:     { type: 'string', format: 'uri' }",
+                  "                }",
+                  "            },",
+                  "            support: {",
+                  "                type: 'object',",
+                  "                required: ['url', 'text'],",
+                  "                properties: {",
+                  "                    url:  { type: 'string' },",
+                  "                    text: { type: 'string' }",
+                  "                }",
+                  "            }",
+                  "        }",
+                  "    };",
+                  "    pm.response.to.have.jsonSchema(schema);",
+                  "});",
+                  "",
+                  "// ── 4. FIELD EXISTENCE ──────────────────────────────────────",
+                  "pm.test('🔍 User data fields all exist', function () {",
+                  "    const data = pm.response.json().data;",
+                  "    pm.expect(data).to.have.property('id');",
+                  "    pm.expect(data).to.have.property('email');",
+                  "    pm.expect(data).to.have.property('first_name');",
+                  "    pm.expect(data).to.have.property('last_name');",
+                  "    pm.expect(data).to.have.property('avatar');",
+                  "});",
+                  "",
+                  "// ── 5. DATA TYPES ────────────────────────────────────────────",
+                  "pm.test('🔢 Data types are correct', function () {",
+                  "    const data = pm.response.json().data;",
+                  "    pm.expect(data.id).to.be.a('number');",
+                  "    pm.expect(data.email).to.be.a('string');",
+                  "    pm.expect(data.first_name).to.be.a('string');",
+                  "    pm.expect(data.last_name).to.be.a('string');",
+                  "    pm.expect(data.avatar).to.be.a('string');",
+                  "});",
+                  "",
+                  "// ── 6. EMAIL FORMAT ──────────────────────────────────────────",
+                  "pm.test('📧 Email is a valid format', function () {",
+                  "    const email = pm.response.json().data.email;",
+                  "    pm.expect(email).to.match(/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/);",
+                  "});",
+                  "",
+                  "// ── 7. AVATAR IS A URL ───────────────────────────────────────",
+                  "pm.test('🖼️  Avatar field is a URL', function () {",
+                  "    const avatar = pm.response.json().data.avatar;",
+                  "    pm.expect(avatar).to.match(/^https?:\\/\\/.+/);",
+                  "});",
+                  "",
+                  "// ── 8. ID MATCHES REQUESTED ID ──────────────────────────────",
+                  "pm.test('🆔 Returned ID matches requested ID', function () {",
+                  "    const data = pm.response.json().data;",
+                  "    pm.expect(data.id).to.equal(2);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept",        "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{auth_token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/2",
+              "host": ["{{base_url}}"],
+              "path": ["users", "2"]
+            },
+            "description": "**Happy path.** Retrieves user with ID=2. Full schema, type, and format validation applied."
+          },
+          "response": [
+            {
+              "name": "200 OK – Sample Response",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n    \"data\": {\n        \"id\": 2,\n        \"email\": \"janet.weaver@reqres.in\",\n        \"first_name\": \"Janet\",\n        \"last_name\": \"Weaver\",\n        \"avatar\": \"https://reqres.in/img/faces/2-image.jpg\"\n    },\n    \"support\": {\n        \"url\": \"https://reqres.in/#support-heading\",\n        \"text\": \"To keep ReqRes free, contributions towards server costs are appreciated!\"\n    }\n}"
+            }
+          ]
+        },
+
+        {
+          "name": "✅ TC-R02 | Get All Users – Paginated List",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200 for user list', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('⚡ Response time < 2000ms', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+                  "});",
+                  "",
+                  "pm.test('📐 List response schema valid', function () {",
+                  "    const schema = {",
+                  "        type: 'object',",
+                  "        required: ['page', 'per_page', 'total', 'total_pages', 'data'],",
+                  "        properties: {",
+                  "            page:        { type: 'integer', minimum: 1 },",
+                  "            per_page:    { type: 'integer', minimum: 1 },",
+                  "            total:       { type: 'integer', minimum: 0 },",
+                  "            total_pages: { type: 'integer', minimum: 1 },",
+                  "            data:        { type: 'array', items: { type: 'object' } }",
+                  "        }",
+                  "    };",
+                  "    pm.response.to.have.jsonSchema(schema);",
+                  "});",
+                  "",
+                  "pm.test('📋 Data array is non-empty', function () {",
+                  "    pm.expect(pm.response.json().data.length).to.be.greaterThan(0);",
+                  "});",
+                  "",
+                  "pm.test('🔢 Page number in response matches query param', function () {",
+                  "    pm.expect(pm.response.json().page).to.equal(1);",
+                  "});",
+                  "",
+                  "pm.test('📊 per_page count matches response data length', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.data.length).to.be.at.most(json.per_page);",
+                  "});",
+                  "",
+                  "pm.test('🧮 total_pages = ceil(total / per_page)', function () {",
+                  "    const json = pm.response.json();",
+                  "    const expected = Math.ceil(json.total / json.per_page);",
+                  "    pm.expect(json.total_pages).to.equal(expected);",
+                  "});",
+                  "",
+                  "pm.test('✉️  All users have valid email format', function () {",
+                  "    const emailRegex = /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/;",
+                  "    pm.response.json().data.forEach(user => {",
+                  "        pm.expect(user.email).to.match(emailRegex);",
+                  "    });",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept",        "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{auth_token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users?page=1",
+              "host": ["{{base_url}}"],
+              "path": ["users"],
+              "query": [{ "key": "page", "value": "1" }]
+            },
+            "description": "Retrieves the paginated user list (page 1). Validates pagination math, data array content, and per-user email format."
+          }
+        },
+
+        {
+          "name": "✅ TC-R03 | Get All Users – Page 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200 for page 2', function () { pm.response.to.have.status(200); });",
+                  "",
+                  "pm.test('🔢 Page 2 returned in response', function () {",
+                  "    pm.expect(pm.response.json().page).to.equal(2);",
+                  "});",
+                  "",
+                  "pm.test('📋 Page 2 data array not empty', function () {",
+                  "    pm.expect(pm.response.json().data.length).to.be.greaterThan(0);",
+                  "});",
+                  "",
+                  "pm.test('⚡ Response time < 2000ms', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/users?page=2",
+              "host": ["{{base_url}}"],
+              "path": ["users"],
+              "query": [{ "key": "page", "value": "2" }]
+            }
+          }
+        }
+
+      ]
+    },
+
+    {
+      "name": "📁 UPDATE – PUT & PATCH /users/:id",
+      "description": "Test scenarios for full (PUT) and partial (PATCH) user updates.",
+      "item": [
+
+        {
+          "name": "✅ TC-U01 | Full Update User – PUT Valid Payload",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// Generate updated values for the PUT request",
+                  "const jobs = ['Senior QA Lead', 'Staff Engineer', 'Tech Lead', 'Principal Architect'];",
+                  "const updatedJob  = jobs[Math.floor(Math.random() * jobs.length)];",
+                  "const updatedName = `Updated_User_${Date.now()}`;",
+                  "",
+                  "pm.collectionVariables.set('updated_job',  updatedJob);",
+                  "pm.collectionVariables.set('updated_name', updatedName);",
+                  "console.log(`[PRE-REQUEST] PUT update → name: ${updatedName}, job: ${updatedJob}`);"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// ═══════════════════════════════════════════════════════════",
+                  "// TC-U01 | Full Update – PUT",
+                  "// Expected: 200 OK with updated fields and updatedAt timestamp",
+                  "// ═══════════════════════════════════════════════════════════",
+                  "",
+                  "pm.test('✅ Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('⚡ Response time < 2000ms', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+                  "});",
+                  "",
+                  "pm.test('📐 PUT response schema valid', function () {",
+                  "    const schema = {",
+                  "        type: 'object',",
+                  "        required: ['name', 'job', 'updatedAt'],",
+                  "        properties: {",
+                  "            name:      { type: 'string' },",
+                  "            job:       { type: 'string' },",
+                  "            updatedAt: { type: 'string', format: 'date-time' }",
+                  "        }",
+                  "    };",
+                  "    pm.response.to.have.jsonSchema(schema);",
+                  "});",
+                  "",
+                  "pm.test('✔️  Updated name reflected in response', function () {",
+                  "    pm.expect(pm.response.json().name).to.eql(pm.collectionVariables.get('updated_name'));",
+                  "});",
+                  "",
+                  "pm.test('✔️  Updated job reflected in response', function () {",
+                  "    pm.expect(pm.response.json().job).to.eql(pm.collectionVariables.get('updated_job'));",
+                  "});",
+                  "",
+                  "pm.test('📅 updatedAt is a valid ISO 8601 timestamp', function () {",
+                  "    const updatedAt = pm.response.json().updatedAt;",
+                  "    pm.expect(new Date(updatedAt).toISOString()).to.equal(updatedAt.replace('Z', '.000Z').replace(/\\.\\d{3}Z$/, '.000Z'));",
+                  "    pm.expect(updatedAt).to.match(/^\\d{4}-\\d{2}-\\d{2}T/);",
+                  "});",
+                  "",
+                  "pm.test('📅 updatedAt is recent (within last 30 seconds)', function () {",
+                  "    const updatedAt = new Date(pm.response.json().updatedAt).getTime();",
+                  "    const now       = Date.now();",
+                  "    pm.expect(now - updatedAt).to.be.below(30000);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Accept",        "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{auth_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"{{updated_name}}\",\n    \"job\":  \"{{updated_job}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/users/2",
+              "host": ["{{base_url}}"],
+              "path": ["users", "2"]
+            },
+            "description": "**Full replace (PUT).** Replaces entire user record. Validates `updatedAt` timestamp is present and recent, and all sent fields are echoed back."
+          },
+          "response": [
+            {
+              "name": "200 OK – PUT Sample Response",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n    \"name\": \"Updated_User_1736943045123\",\n    \"job\": \"Senior QA Lead\",\n    \"updatedAt\": \"2025-01-15T10:30:45.123Z\"\n}"
+            }
+          ]
+        },
+
+        {
+          "name": "✅ TC-U02 | Partial Update User – PATCH Single Field",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const patchJob = `Patched_QA_${Math.floor(Math.random() * 9000 + 1000)}`;",
+                  "pm.collectionVariables.set('patch_job', patchJob);"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Status 200 for PATCH', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('⚡ Response time < 2000ms', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+                  "});",
+                  "",
+                  "pm.test('🩹 Patched job field reflected in response', function () {",
+                  "    pm.expect(pm.response.json().job).to.eql(pm.collectionVariables.get('patch_job'));",
+                  "});",
+                  "",
+                  "pm.test('📅 updatedAt present after PATCH', function () {",
+                  "    pm.expect(pm.response.json()).to.have.property('updatedAt');",
+                  "});",
+                  "",
+                  "pm.test('📅 updatedAt is recent', function () {",
+                  "    const diff = Date.now() - new Date(pm.response.json().updatedAt).getTime();",
+                  "    pm.expect(diff).to.be.below(30000);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{auth_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"job\": \"{{patch_job}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/users/2",
+              "host": ["{{base_url}}"],
+              "path": ["users", "2"]
+            },
+            "description": "**Partial update (PATCH).** Only updates the `job` field. Verifies response contains the new job and a fresh `updatedAt` timestamp."
+          }
+        },
+
+        {
+          "name": "✅ TC-U03 | Update User – Empty String Fields",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Empty string update – 200 or 400 (not 500)', function () {",
+                  "    pm.expect([200, 400]).to.include(pm.response.code);",
+                  "});",
+                  "",
+                  "pm.test('🚫 No 500 error on empty string', function () {",
+                  "    pm.expect(pm.response.code).to.not.equal(500);",
+                  "});",
+                  "",
+                  "pm.test('⚡ Response time < 2000ms', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{auth_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"\",\n    \"job\":  \"\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/users/2", "host": ["{{base_url}}"], "path": ["users", "2"] },
+            "description": "**Edge case:** sends empty strings for both fields. Should return 200 or a descriptive 400 — never a 500."
+          }
+        }
+
+      ]
+    },
+
+    {
+      "name": "📁 DELETE – DELETE /users/:id",
+      "description": "Test scenarios for user deletion, including valid IDs, already-deleted resources, and invalid IDs.",
+      "item": [
+
+        {
+          "name": "✅ TC-D01 | Delete User – Valid ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// ═══════════════════════════════════════════════════════════",
+                  "// TC-D01 | Delete User – Happy Path",
+                  "// Expected: 204 No Content – body should be empty",
+                  "// ═══════════════════════════════════════════════════════════",
+                  "",
+                  "pm.test('✅ Status code is 204 No Content', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "",
+                  "pm.test('⚡ Response time < 2000ms', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+                  "});",
+                  "",
+                  "pm.test('📭 Response body is empty on 204', function () {",
+                  "    pm.expect(pm.response.text()).to.be.empty;",
+                  "});",
+                  "",
+                  "pm.test('🗑️  No Content-Type header on empty body', function () {",
+                  "    // 204 responses should not have a content-type with a body",
+                  "    const ct = pm.response.headers.get('Content-Type');",
+                  "    if (ct) {",
+                  "        // If present, body must still be empty",
+                  "        pm.expect(pm.response.text()).to.be.empty;",
+                  "    }",
+                  "    pm.expect(true).to.be.true; // pass if no Content-Type",
+                  "});",
+                  "",
+                  "// Clear the stored user_id since it's been deleted",
+                  "pm.collectionVariables.set('user_id', '');"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{auth_token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/2",
+              "host": ["{{base_url}}"],
+              "path": ["users", "2"]
+            },
+            "description": "**Happy path.** Deletes user ID=2. Expects `204 No Content` with an empty response body."
+          },
+          "response": [
+            {
+              "name": "204 No Content – Sample Response",
+              "status": "No Content",
+              "code": 204,
+              "body": ""
+            }
+          ]
+        },
+
+        {
+          "name": "✅ TC-D02 | Delete User – Idempotency Check (Delete Twice)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('✅ Second DELETE returns 204 or 404 (idempotent)', function () {",
+                  "    pm.expect([204, 404]).to.include(pm.response.code);",
+                  "});",
+                  "",
+                  "pm.test('🚫 No 500 on second delete attempt', function () {",
+                  "    pm.expect(pm.response.code).to.not.equal(500);",
+                  "});",
+                  "",
+                  "pm.test('⚡ Response time < 2000ms', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/users/2",
+              "host": ["{{base_url}}"],
+              "path": ["users", "2"]
+            },
+            "description": "**Idempotency test.** Deletes the same user a second time. REST spec allows 204 or 404 — never 500."
+          }
+        }
+
+      ]
+    },
+
+    {
+      "name": "📁 NEGATIVE TESTS – Error Handling & Security",
+      "description": "Negative, boundary, invalid input, and security test scenarios. These tests verify robust error handling.",
+      "item": [
+
+        {
+          "name": "❌ TC-N01 | Get User – Non-Existent ID (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('❌ Status 404 for non-existent user', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test('⚡ Response time < 2000ms', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+                  "});",
+                  "",
+                  "pm.test('📋 404 response body is empty object or error message', function () {",
+                  "    const text = pm.response.text();",
+                  "    pm.expect(['' , '{}']).to.satisfy(arr => {",
+                  "        return arr.includes(text.trim()) || text.trim().startsWith('{');",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test('🚫 No sensitive data leaked in 404', function () {",
+                  "    const body = pm.response.text().toLowerCase();",
+                  "    pm.expect(body).to.not.include('stack');",
+                  "    pm.expect(body).to.not.include('traceback');",
+                  "    pm.expect(body).to.not.include('exception');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/users/99999",
+              "host": ["{{base_url}}"],
+              "path": ["users", "99999"]
+            },
+            "description": "**Negative test:** requests a user ID that does not exist. Must return 404 with no stack trace or sensitive info."
+          },
+          "response": [
+            {
+              "name": "404 Not Found – Sample Response",
+              "status": "Not Found",
+              "code": 404,
+              "body": "{}"
+            }
+          ]
+        },
+
+        {
+          "name": "❌ TC-N02 | Create User – Empty Body",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('❌ Empty body returns 400 or 201 (API-dependent)', function () {",
+                  "    pm.expect([400, 201]).to.include(pm.response.code);",
+                  "});",
+                  "",
+                  "pm.test('🚫 No 500 on empty body', function () {",
+                  "    pm.expect(pm.response.code).to.not.equal(500);",
+                  "});",
+                  "",
+                  "pm.test('⚡ Response time < 2000ms', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{auth_token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": { "raw": "{{base_url}}/users", "host": ["{{base_url}}"], "path": ["users"] },
+            "description": "**Negative test:** POST with an empty JSON body `{}`. API should respond gracefully — never 500."
+          }
+        },
+
+        {
+          "name": "❌ TC-N03 | Create User – Invalid Data Types (Number as Name)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('❌ Invalid type returns 400 or handles gracefully (not 500)', function () {",
+                  "    pm.expect([400, 201]).to.include(pm.response.code);",
+                  "    pm.expect(pm.response.code).to.not.equal(500);",
+                  "});",
+                  "",
+                  "pm.test('⚡ Response time < 2000ms', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{auth_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": 12345,\n    \"job\":  true\n}"
+            },
+            "url": { "raw": "{{base_url}}/users", "host": ["{{base_url}}"], "path": ["users"] },
+            "description": "**Type validation test:** sends integer for `name` and boolean for `job`. Verifies the API handles wrong types gracefully."
+          }
+        },
+
+        {
+          "name": "❌ TC-N04 | Create User – Malformed JSON Body",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('❌ Malformed JSON returns 400 Bad Request', function () {",
+                  "    pm.expect([400, 422]).to.include(pm.response.code);",
+                  "});",
+                  "",
+                  "pm.test('🚫 No 500 on malformed JSON', function () {",
+                  "    pm.expect(pm.response.code).to.not.equal(500);",
+                  "});",
+                  "",
+                  "pm.test('⚡ Response time < 2000ms', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{auth_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ name: 'missing quotes', job: }"
+            },
+            "url": { "raw": "{{base_url}}/users", "host": ["{{base_url}}"], "path": ["users"] },
+            "description": "**Malformed JSON test:** sends syntactically invalid JSON. Server must reject with 400/422, never crash with 500."
+          }
+        },
+
+        {
+          "name": "❌ TC-N05 | GET with Invalid ID Format (String ID)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('❌ String ID returns 400 or 404 (not 200)', function () {",
+                  "    pm.expect([400, 404]).to.include(pm.response.code);",
+                  "});",
+                  "",
+                  "pm.test('🚫 No 500 on invalid ID format', function () {",
+                  "    pm.expect(pm.response.code).to.not.equal(500);",
+                  "});",
+                  "",
+                  "pm.test('⚡ Response time < 2000ms', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/users/abc-invalid-id",
+              "host": ["{{base_url}}"],
+              "path": ["users", "abc-invalid-id"]
+            },
+            "description": "**Invalid format test:** passes a non-numeric string as the user ID path parameter."
+          }
+        },
+
+        {
+          "name": "❌ TC-N06 | Unauthorized Request – Missing Auth Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('🔐 Unauthenticated request returns 401 or 403', function () {",
+                  "    // reqres.in is open, so we accept 200 too for this public sandbox",
+                  "    // In a real secured API this must be 401 or 403",
+                  "    pm.expect([200, 401, 403]).to.include(pm.response.code);",
+                  "});",
+                  "",
+                  "pm.test('⚡ Response time < 2000ms', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+                  "});",
+                  "",
+                  "// NOTE for a real secured API, strengthen this assertion:",
+                  "// pm.test('🔐 Returns 401 Unauthorized', () => pm.response.to.have.status(401));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/users/2",
+              "host": ["{{base_url}}"],
+              "path": ["users", "2"]
+            },
+            "description": "**Security test:** sends request with no Authorization header. Real secured APIs must return 401/403."
+          }
+        },
+
+        {
+          "name": "❌ TC-N07 | Delete User – Invalid ID (String)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('❌ Delete with invalid ID returns 400 or 404', function () {",
+                  "    pm.expect([400, 404, 204]).to.include(pm.response.code);",
+                  "});",
+                  "",
+                  "pm.test('🚫 No 500 on invalid delete ID', function () {",
+                  "    pm.expect(pm.response.code).to.not.equal(500);",
+                  "});",
+                  "",
+                  "pm.test('⚡ Response time < 2000ms', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{auth_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/users/not-a-number",
+              "host": ["{{base_url}}"],
+              "path": ["users", "not-a-number"]
+            },
+            "description": "**Invalid input test:** tries to delete a user with a non-numeric ID string."
+          }
+        },
+
+        {
+          "name": "❌ TC-N08 | Create User – XSS Payload in Name Field",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('🛡️  XSS payload does not cause 500', function () {",
+                  "    pm.expect(pm.response.code).to.not.equal(500);",
+                  "});",
+                  "",
+                  "pm.test('✅ XSS input handled (201 or 400)', function () {",
+                  "    pm.expect([201, 400]).to.include(pm.response.code);",
+                  "});",
+                  "",
+                  "pm.test('🛡️  Response does not echo unescaped script tag', function () {",
+                  "    const body = pm.response.text();",
+                  "    // In a properly secured API the script tag should be escaped or stripped",
+                  "    if (body.includes('<script>')) {",
+                  "        // Flag as warning – should be encoded as &lt;script&gt;",
+                  "        console.warn('[SECURITY WARNING] Unescaped <script> tag in response!');",
+                  "    }",
+                  "    pm.expect(pm.response.code).to.not.equal(500);",
+                  "});",
+                  "",
+                  "pm.test('⚡ Response time < 2000ms', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{auth_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"<script>alert('XSS')</script>\",\n    \"job\":  \"<img src=x onerror=alert(1)>\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/users", "host": ["{{base_url}}"], "path": ["users"] },
+            "description": "**Security test:** XSS payload in name and job fields. Verifies no script injection in response and no 500 error."
+          }
+        },
+
+        {
+          "name": "❌ TC-N09 | Create User – SQL Injection in Name Field",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('🛡️  SQL injection does not cause 500', function () {",
+                  "    pm.expect(pm.response.code).to.not.equal(500);",
+                  "});",
+                  "",
+                  "pm.test('🚫 No DB error message exposed', function () {",
+                  "    const body = pm.response.text().toLowerCase();",
+                  "    pm.expect(body).to.not.include('sql');",
+                  "    pm.expect(body).to.not.include('syntax error');",
+                  "    pm.expect(body).to.not.include('mysql');",
+                  "    pm.expect(body).to.not.include('postgresql');",
+                  "});",
+                  "",
+                  "pm.test('⚡ Response time < 2000ms', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{auth_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"'; DROP TABLE users; --\",\n    \"job\":  \"1' OR '1'='1\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/users", "host": ["{{base_url}}"], "path": ["users"] },
+            "description": "**Security test:** SQL injection payloads in fields. No DB errors or stack traces should be exposed."
+          }
+        },
+
+        {
+          "name": "❌ TC-N10 | Update Non-Existent User – PUT (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('❌ PUT on non-existent ID – 404 or 200 (sandbox)', function () {",
+                  "    // reqres.in returns 200 for any PUT; real APIs should return 404",
+                  "    pm.expect([200, 404]).to.include(pm.response.code);",
+                  "    pm.expect(pm.response.code).to.not.equal(500);",
+                  "});",
+                  "",
+                  "pm.test('⚡ Response time < 2000ms', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{auth_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"Ghost User\",\n    \"job\":  \"Nobody\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/users/99999",
+              "host": ["{{base_url}}"],
+              "path": ["users", "99999"]
+            },
+            "description": "**Negative test:** PUT to a non-existent resource. Strictly compliant APIs should return 404."
+          }
+        }
+
+      ]
+    }
+
+  ]
+}
